@@ -45,6 +45,7 @@ table.wi-table tbody tr:hover{background:rgba(201,162,39,.06)}table.wi-table tbo
 .catatan-cell{max-width:260px;color:#444;white-space:pre-line;word-break:break-word}
 .date-filter{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--wi-gray);font-weight:600;flex-wrap:wrap}.date-filter label{margin:0}
 .date-filter input.dt{width:122px;text-align:center;cursor:pointer;background:#fff!important;border:1.5px solid #e1ded0;border-radius:8px;padding:6px 10px;font-size:.82rem}
+.global-filter{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid rgba(201,162,39,.2);border-radius:var(--radius);padding:10px 16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(15,81,50,.06)}.global-filter .date-filter{justify-content:center}.global-filter .gf-title{font-size:.8rem;font-weight:700;color:var(--wi-green-dark);display:inline-flex;align-items:center;gap:6px;margin-right:4px}
 .btn-apply,.btn-reset,.btn-export{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .15s}
 .btn-apply{background:var(--wi-green);color:#fff;border:1.5px solid var(--wi-green)}.btn-apply:hover{background:var(--wi-green-dark)}
 .btn-reset{background:#fff;color:var(--wi-gray);border:1.5px solid #d9d5c5}.btn-reset:hover{background:var(--wi-cream);color:var(--wi-green-dark);border-color:var(--wi-green-light)}
@@ -113,8 +114,9 @@ table.wi-table thead th.col-s{white-space:normal;font-size:.76rem;line-height:1.
 <div class="header-actions"><a href="index.html" class="btn-header"><i class="bi bi-arrow-left"></i> Halaman Input</a><button type="button" class="btn-header" id="bR"><i class="bi bi-arrow-clockwise"></i> Muat Ulang</button><button type="button" class="btn-header" id="bO"><i class="bi bi-box-arrow-right"></i> Keluar</button></div></div></header>
 <div class="main-wrapper hidden" id="main">
 <div class="seg" role="tablist"><button type="button" class="active" data-tab="jumat"><i class="bi bi-calendar-event"></i> Jumat</button><button type="button" data-tab="ramadhan"><i class="bi bi-moon-stars-fill"></i> Ramadhan</button></div>
+<div class="global-filter"><span class="gf-title"><i class="bi bi-funnel-fill"></i>Rentang Tanggal</span><div class="date-filter"><label for="gFrom">Dari</label><input type="text" class="dt" id="gFrom" placeholder="dd/mm/yyyy" autocomplete="off"><label for="gTo">s/d</label><input type="text" class="dt" id="gTo" placeholder="dd/mm/yyyy" autocomplete="off"><button type="button" class="btn-apply" id="bGApply"><i class="bi bi-check2"></i> Terapkan</button><button type="button" class="btn-reset" id="bGReset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button></div></div>
 <div class="stat-grid">
-<div class="stat-card"><div class="stat-label">Total Laporan</div><div class="stat-value" id="s1">-</div><div class="stat-sub">seluruh waktu</div></div>
+<div class="stat-card"><div class="stat-label">Total Laporan</div><div class="stat-value" id="s1">-</div><div class="stat-sub" id="s1s">seluruh waktu</div></div>
 <div class="stat-card"><div class="stat-label">Laporan Bulan Ini</div><div class="stat-value" id="s2">-</div><div class="stat-sub" id="s2s">&nbsp;</div></div>
 <div class="stat-card"><div class="stat-label" data-w="s3">Khatib Dinilai</div><div class="stat-value" id="s3">-</div><div class="stat-sub">yang pernah dinilai</div></div>
 <div class="stat-card"><div class="stat-label">Masjid Melapor</div><div class="stat-value" id="s4">-</div><div class="stat-sub">yang pernah melapor</div></div>
@@ -180,20 +182,20 @@ function skel(){$('tb').innerHTML=Array(5).fill('<tr>'+Array(13).fill('<td><div 
 async function load(){skel();const m=MODE;const r=await api({action:ACT[m].init});if(m!==MODE)return;if(r.status!=='success'){const e=new Error(r.message||'Gagal memuat');e.auth=r.code==='UNAUTHORIZED';throw e}
 lists={k:r.listKhatib||[],m:r.listMasjid||[]};
 all=(r.data||[]).map(x=>{ASP.forEach(a=>x[a[0]]=toScore(x[a[0]]));x.avg=avg(ASP.map(a=>x[a[0]]));x.tgl=String(x.tanggal).slice(0,10);return x});
-if(!nCustom)syncNote();if(!kCustom)syncK();if(!tCustom)syncT();cache[MODE]={all,lists};renderAll()}
+if(!nCustom)syncNote();if(!kCustom)syncK();if(!tCustom)syncT();if(!gCustom)syncG();cache[MODE]={all,lists};renderAll()}
 function renderAll(){stats();trend();aspek();notes();khCard();filterTable()}
-function stats(){const n=new Date(),bi=all.filter(x=>{const d=pYmd(x.tgl);return d&&d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()}).length;
-$('s1').textContent=all.length;$('s2').textContent=bi;$('s2s').textContent=BULAN[n.getMonth()]+' '+n.getFullYear();
-$('s3').textContent=new Set(all.map(x=>x.khatib)).size;$('s4').textContent=new Set(all.map(x=>x.masjid)).size;$('s5').textContent=all.length?r1(avg(all.map(x=>x.avg))):'-'}
+function stats(){const G=gItems(),n=new Date(),bi=G.filter(x=>{const d=pYmd(x.tgl);return d&&d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()}).length;
+$('s1').textContent=G.length;$('s1s').textContent=gCustom?fRange(gAp):'seluruh waktu';$('s2').textContent=bi;$('s2s').textContent=BULAN[n.getMonth()]+' '+n.getFullYear();
+$('s3').textContent=new Set(G.map(x=>x.khatib)).size;$('s4').textContent=new Set(G.map(x=>x.masjid)).size;$('s5').textContent=G.length?r1(avg(G.map(x=>x.avg))):'-'}
 function mon(d){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function bKey(d,g){return g==='month'?d.getFullYear()+'-'+p2(d.getMonth()+1):g==='week'?ymd(mon(d)):ymd(d)}
 function bLab(k,g){if(g==='month'){const p=k.split('-');return BP[+p[1]-1]+' '+p[0]}const d=pYmd(k);return d.getDate()+' '+BP[d.getMonth()]+' '+String(d.getFullYear()).slice(2)}
 function trend(){const g=$('selGran').value,m=$('selMetric').value,rg=+$('selRange').value;let min=null;if(rg>0){min=new Date();min.setHours(0,0,0,0);min.setDate(min.getDate()-rg)}
-const b={};all.forEach(x=>{const d=pYmd(x.tgl);if(!d||(min&&d<min))return;(b[bKey(d,g)]=b[bKey(d,g)]||[]).push(x.avg)});
+const b={};gItems().forEach(x=>{const d=pYmd(x.tgl);if(!d||(min&&d<min))return;(b[bKey(d,g)]=b[bKey(d,g)]||[]).push(x.avg)});
 const ks=Object.keys(b).sort(),em=!ks.length;$('trendEmpty').classList.toggle('hidden',!em);$('trendChart').parentElement.classList.toggle('hidden',em);if(tChart){tChart.destroy();tChart=null}if(em)return;
 tChart=new Chart($('trendChart'),{type:'line',data:{labels:ks.map(k=>bLab(k,g)),datasets:[{label:m==='avg'?'Rata-rata nilai':'Jumlah laporan',data:ks.map(k=>m==='avg'?r1(avg(b[k])):b[k].length),borderColor:'#0f5132',backgroundColor:'rgba(26,122,76,.15)',pointBackgroundColor:'#c9a227',pointBorderColor:'#0f5132',pointRadius:ks.length>60?0:4,pointHoverRadius:6,borderWidth:2.5,tension:.3,fill:true}]},
 options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{y:m==='avg'?{min:0,max:100,grid:{color:'rgba(0,0,0,.05)'}}:{beginAtZero:true,ticks:{precision:0},grid:{color:'rgba(0,0,0,.05)'}},x:{grid:{display:false},ticks:{maxRotation:55,autoSkip:true,maxTicksLimit:18}}}}})}
-function aspek(){if(aChart){aChart.destroy();aChart=null}const av=ASP.map(a=>r1(avg(all.map(x=>x[a[0]]))));
+function aspek(){if(aChart){aChart.destroy();aChart=null}const G=gItems(),av=ASP.map(a=>r1(avg(G.map(x=>x[a[0]]))));
 aChart=new Chart($('aspChart'),{type:'bar',data:{labels:ASP.map(a=>a[1]),datasets:[{label:'Rata-rata nilai',data:av,backgroundColor:av.map(col),borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,grid:{color:'rgba(0,0,0,.05)'}},x:{grid:{display:false}}}}})}
 function filterTable(){const k=$('q').value.toLowerCase().trim();view=all.filter(x=>(!tAp.from||x.tgl>=tAp.from)&&(!tAp.to||x.tgl<=tAp.to)).filter(x=>!k||[x.masjid,x.khatib,x.catatan,x.tgl,fTgl(x.tgl)].join(' ').toLowerCase().includes(k)).sort((a,b)=>b.tgl.localeCompare(a.tgl)||String(b.timestamp).localeCompare(String(a.timestamp)));page=1;draw()}
 function draw(){const n=Math.max(1,Math.ceil(view.length/PER));page=Math.min(page,n);
@@ -255,6 +257,13 @@ $('bNReset').onclick=()=>{nCustom=false;syncNote();notes()};
 $('bXn').onclick=()=>{const k=$('selNoteK').value,N={pos:'Positif',neg:'Negatif & Saran'};
 const rows=noteItems().filter(x=>!k||x.khatib===k).map(x=>({x,s:senti(x)})).filter(o=>o.s!=='net').sort((a,b)=>b.x.tgl.localeCompare(a.x.tgl)).map(o=>[o.x.tgl,o.x.masjid,o.x.khatib,r1(o.x.avg),N[o.s],o.x.catatan]);
 xlsx([D[MODE].w,'Masjid',D[MODE].kd,'Rata-rata','Kategori','Catatan'],rows,'Catatan','catatan-pengurus-masjid-'+MODE)};
+let gAp={from:'',to:''},gCustom=false,fpGF=null,fpGT=null;
+const gItems=()=>all.filter(x=>(!gAp.from||x.tgl>=gAp.from)&&(!gAp.to||x.tgl<=gAp.to));
+const fRange=r=>[r.from,r.to].map(v=>{const d=pYmd(v);return d?p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear():'…'}).join(' – ');
+function syncG(){let a=null,b=null;all.forEach(x=>{if(!x.tgl)return;if(!a||x.tgl<a)a=x.tgl;if(!b||x.tgl>b)b=x.tgl});gAp={from:a||'',to:b||''};fpGF.setDate(gAp.from||null,false);fpGT.setDate(gAp.to||null,false)}
+fpGF=flatpickr('#gFrom',fo);fpGT=flatpickr('#gTo',fo);
+$('bGApply').onclick=()=>{const a=$('gFrom').value,b=$('gTo').value;if(a&&b&&a>b)return toast('Tanggal awal tidak boleh melebihi tanggal akhir.','error');gCustom=true;gAp={from:a,to:b};$('selRange').value='0';stats();trend();aspek()};
+$('bGReset').onclick=()=>{gCustom=false;syncG();$('selRange').value='365';stats();trend();aspek()};
 let tAp={from:'',to:''},tCustom=false,fpTF=null,fpTT=null;
 function syncT(){let a=null,b=null;all.forEach(x=>{if(!x.tgl)return;if(!a||x.tgl<a)a=x.tgl;if(!b||x.tgl>b)b=x.tgl});tAp={from:a||'',to:b||''};fpTF.setDate(tAp.from||null,false);fpTT.setDate(tAp.to||null,false)}
 fpTF=flatpickr('#tFrom',fo);fpTT=flatpickr('#tTo',fo);
@@ -281,9 +290,9 @@ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to
 $('selNoteK').onchange=()=>notes();
 ['lPos','lNeg'].forEach(i=>$(i).addEventListener('click',e=>{const b=e.target.closest('button[data-more]');if(!b)return;nLim[b.dataset.more]+=15;notes(true)}));
 function applyMode(){const d=D[MODE];document.querySelectorAll('[data-w]').forEach(e=>e.textContent=d[e.dataset.w]);$('kQ').placeholder='Cari nama '+d.cn+'...';$('q').placeholder='Cari '+d.cn+', masjid, catatan, atau tanggal...';document.title=d.t+' — Wahdah Islamiyah Makassar';document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('active',b.dataset.tab===MODE))}
-async function setMode(m){if(m===MODE)return;MODE=m;applyMode();nCustom=false;kCustom=false;tCustom=false;$('q').value='';$('kQ').value='';$('selNoteK').innerHTML='';kLim=10;
-if(cache[m]){all=cache[m].all;lists=cache[m].lists;syncNote();syncK();syncT();renderAll();return}
-all=[];lists={k:[],m:[]};syncNote();syncK();syncT();renderAll();try{await load()}catch(e){toast(e.message,'error')}}
+async function setMode(m){if(m===MODE)return;MODE=m;applyMode();nCustom=false;kCustom=false;tCustom=false;gCustom=false;$('selRange').value='365';$('q').value='';$('kQ').value='';$('selNoteK').innerHTML='';kLim=10;
+if(cache[m]){all=cache[m].all;lists=cache[m].lists;syncNote();syncK();syncT();syncG();renderAll();return}
+all=[];lists={k:[],m:[]};syncNote();syncK();syncT();syncG();renderAll();try{await load()}catch(e){toast(e.message,'error')}}
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.tab)));
 const saved=sessionStorage.getItem(SK);if(saved)start(saved,true);
 </script></body></html>
