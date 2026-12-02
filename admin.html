@@ -120,7 +120,7 @@ table.wi-table thead th.col-s{white-space:normal;font-size:.76rem;line-height:1.
 <div class="stat-card"><div class="stat-label">Laporan Bulan Ini</div><div class="stat-value" id="s2">-</div><div class="stat-sub" id="s2s">&nbsp;</div></div>
 <div class="stat-card"><div class="stat-label" data-w="s3">Khatib Dinilai</div><div class="stat-value" id="s3">-</div><div class="stat-sub">yang pernah dinilai</div></div>
 <div class="stat-card"><div class="stat-label">Masjid Melapor</div><div class="stat-value" id="s4">-</div><div class="stat-sub">yang pernah melapor</div></div>
-<div class="stat-card"><div class="stat-label">Rata-rata Nilai</div><div class="stat-value" id="s5">-</div><div class="stat-sub">skala 25–100</div></div></div>
+<div class="stat-card"><div class="stat-label">Rata-rata Nilai</div><div class="stat-value" id="s5">-</div><div class="stat-sub">skala 50–100</div></div></div>
 <div class="card-shell"><div class="card-head"><h2><i class="bi bi-graph-up-arrow"></i>Tren Penilaian</h2><div class="head-tools">
 <select id="selMetric" class="form-select form-select-sm" style="width:auto"><option value="avg">Rata-rata Nilai</option><option value="count">Jumlah Laporan</option></select>
 <select id="selGran" class="form-select form-select-sm" style="width:auto"><option value="month">Per Bulan</option><option value="week">Per Minggu</option><option value="day">Per Hari</option></select>
@@ -159,11 +159,11 @@ table.wi-table thead th.col-s{white-space:normal;font-size:.76rem;line-height:1.
 <script>
 const WEB_APP_URL="https://script.google.com/macros/s/AKfycbzZF55fuOTlI882FYgZZSuaeIylQtKPf6XoB84c5H-gtW2wkjQDE7iJ4SSjLBB12xwWlA/exec",SK='wi_mk_pw',PER=25;
 const ASP=[['tema','Tema'],['retorika','Retorika'],['dalil','Ayat & Hadits'],['wawasan','Wawasan'],['penampilan','Penampilan'],['waktu','Tepat Waktu']];
-const SKOR={'sangat baik':100,'baik':75,'cukup':50,'kurang':25};
+const SKOR={'sangat baik':100,'baik':85,'cukup':70,'kurang':50};
 const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],BP=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toScore=v=>SKOR[String(v).toLowerCase().trim()]||([25,50,75,100].includes(+v)?+v:0);
+const toScore=v=>SKOR[String(v).toLowerCase().trim()]||([50,70,85,100].includes(+v)?+v:0);
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 const r1=v=>Number(v.toFixed(1));
 const cls=v=>v>=88?'g':v>=63?'b':v>=38?'y':'r';
@@ -217,7 +217,7 @@ $('pg').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled
 $('bXa').onclick=()=>xlsx([D[MODE].w,'Masjid',D[MODE].kd].concat(ASP.map(a=>a[1]),['Rata-rata','Catatan','Diinput']),view.map(x=>[x.tgl,x.masjid,x.khatib].concat(ASP.map(a=>x[a[0]]),[r1(x.avg),x.catatan,fIn(x.timestamp)])),'Laporan','laporan-monitoring-'+MODE);
 
 const mEdit=new bootstrap.Modal($('modalEdit')),mDel=new bootstrap.Modal($('modalDelete'));
-$('eAsp').innerHTML=ASP.map(a=>'<div class="col-6 col-md-4"><label class="form-label" for="e_'+a[0]+'">'+a[1]+'</label><select class="form-select" id="e_'+a[0]+'"><option value="100">Sangat Baik (100)</option><option value="75">Baik (75)</option><option value="50">Cukup (50)</option><option value="25">Kurang (25)</option></select></div>').join('');
+$('eAsp').innerHTML=ASP.map(a=>'<div class="col-6 col-md-4"><label class="form-label" for="e_'+a[0]+'">'+a[1]+'</label><select class="form-select" id="e_'+a[0]+'"><option value="100">Sangat Baik (100)</option><option value="85">Baik (85)</option><option value="70">Cukup (70)</option><option value="50">Kurang (50)</option></select></div>').join('');
 const opts=(l,cur)=>{const a=l.slice();if(cur&&!a.includes(cur))a.unshift(cur);return a.map(n=>'<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('')};
 function openEdit(x){$('eId').value=x.id;$('eMasjid').innerHTML=opts(lists.m,x.masjid);$('eKhatib').innerHTML=opts(lists.k,x.khatib);$('eTgl').value=x.tgl;ASP.forEach(a=>$('e_'+a[0]).value=String(x[a[0]]));$('eCat').value=x.catatan||'';mEdit.show()}
 function openDel(x){$('dId').value=x.id;$('dPrev').innerHTML='<div><strong>'+esc(x.khatib)+'</strong></div><div>'+esc(x.masjid)+'</div><div class="text-muted">'+fTgl(x.tgl)+' • rata-rata '+r1(x.avg)+'</div>';mDel.show()}
@@ -237,7 +237,7 @@ const NEGP=['kurang baik','tidak baik','belum baik','tidak bagus','kurang bagus'
 const NEGW=['kurang','tingkatkan','ditingkatkan','perbaiki','diperbaiki','perbaikan','sayang','terlambat','telat','molor','kecewa','keluhan','buruk','jelek','lemah','monoton','membosankan','bosan','terlalu','seharusnya','sebaiknya','hendaknya','mohon','tolong','saran','kritik','belum','kendala','masalah','minim','dipersingkat','diperpendek','dipersiapkan','persiapan'];
 function senti(x){let t=String(x.catatan||'').toLowerCase().trim();if(t.replace(/[^a-z]/g,'').length<3||/^(tidak ada|tdk ada|ga ada|gak ada|nihil)\W*$/.test(t))return'net';
 let p=0,n=0;NEGP.forEach(w=>{if(t.includes(w)){n++;t=t.split(w).join(' ')}});POSW.forEach(w=>{if(t.includes(w))p++});NEGW.forEach(w=>{if(t.includes(w))n++});
-if(n>p)return'neg';if(p>n)return'pos';return x.avg>=75?'pos':x.avg<=62?'neg':'net'}
+if(n>p)return'neg';if(p>n)return'pos';return x.avg>=85?'pos':x.avg<=77?'neg':'net'}
 let nLim={pos:15,neg:15};
 function noteHtml(x){return'<div class="note-item"><div class="note-text">“'+esc(x.catatan)+'”</div><div class="note-meta"><strong>'+esc(x.khatib)+'</strong><span>• '+esc(x.masjid)+'</span><span>• '+fTgl(x.tgl)+'</span>'+sc(x.avg)+'</div></div>'}
 function notes(keep){const it=noteItems(),ks=[...new Set(it.map(x=>x.khatib))].sort((a,b)=>a.localeCompare(b,'id')),sel=$('selNoteK'),cur=sel.value;
